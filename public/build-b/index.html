@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thread & Story | Build B</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, serif;
+      background: #f5efe6;
+      color: #28251f;
+    }
+    header {
+      padding: 24px 8%;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #d8cbbb;
+      font-family: Arial, sans-serif;
+    }
+    .brand { font-weight: bold; letter-spacing: 2px; }
+    .hero {
+      padding: 65px 8%;
+      background: #d9c5ad;
+    }
+    .hero h1 { font-size: clamp(2.5rem, 6vw, 5rem); margin: 10px 0; }
+    .hero p { font-size: 1.2rem; max-width: 520px; line-height: 1.6; }
+    main {
+      max-width: 950px;
+      margin: 45px auto;
+      padding: 0 22px;
+    }
+    .product {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 35px;
+      align-items: center;
+    }
+    .shirt {
+      min-height: 300px;
+      background: #e5ded3;
+      display: grid;
+      place-items: center;
+      font-size: 100px;
+    }
+    .details h2 { font-size: 2rem; }
+    label { display: block; margin: 16px 0 6px; font-family: Arial, sans-serif; }
+    select, input, button {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    button {
+      background: #302d27;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    button:hover { background: #62513e; }
+    .panel {
+      background: white;
+      padding: 24px;
+      margin-top: 30px;
+      border: 1px solid #e1d8cc;
+    }
+    .message { font-family: Arial, sans-serif; line-height: 1.6; }
+    @media (max-width: 650px) {
+      .product { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">THREAD & STORY</div>
+    <div>BUILD B · THE STORY EDITION</div>
+  </header>
+
+  <section class="hero">
+    <p>MORE THAN WHAT YOU WEAR</p>
+    <h1>Same Shirt.<br>Different Story.</h1>
+    <p>Every shirt is a chance to express yourself. Choose your size, select your quantity, and make this story yours.</p>
+  </section>
+
+  <main>
+    <section class="product">
+      <div class="shirt" aria-label="Illustration of a T-shirt">👕</div>
+      <div class="details">
+        <p>THE EVERYDAY COLLECTION</p>
+        <h2>The Signature Tee</h2>
+        <p>A simple shirt. Your own meaning. Made for everyday expression.</p>
+        <h2>$28.00</h2>
+
+        <label for="size">Choose your size</label>
+        <select id="size">
+          <option value="">Select a size</option>
+          <option value="S">Small</option>
+          <option value="M">Medium</option>
+          <option value="L">Large</option>
+          <option value="XL">Extra Large</option>
+        </select>
+
+        <label for="quantity">Quantity (1–10)</label>
+        <input id="quantity" type="number" min="1" max="10" value="1">
+
+        <button id="add">Add to my story</button>
+        <p id="message" class="message" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Your Bag</h2>
+      <p id="bag">Your bag is empty.</p>
+      <p id="total">Total: $0.00</p>
+      <button id="checkout">Place demo order</button>
+    </section>
+
+    <section class="panel">
+      <h2>Your Order History</h2>
+      <div id="history">No demo orders yet.</div>
+    </section>
+  </main>
+
+  <script>
+    const price = 28;
+    let bag = [];
+    const size = document.querySelector("#size");
+    const quantity = document.querySelector("#quantity");
+    const message = document.querySelector("#message");
+    const bagDisplay = document.querySelector("#bag");
+    const totalDisplay = document.querySelector("#total");
+    const historyDisplay = document.querySelector("#history");
+
+    function updateBag() {
+      const count = bag.reduce((sum, item) => sum + item.quantity, 0);
+      const total = bag.reduce((sum, item) => sum + item.quantity * price, 0);
+      bagDisplay.textContent = count
+        ? bag.map(item => `${item.quantity} × ${item.size}`).join(", ")
+        : "Your bag is empty.";
+      totalDisplay.textContent = `Total: $${total.toFixed(2)}`;
+    }
+
+    function showHistory() {
+      const orders = JSON.parse(localStorage.getItem("threadStoryOrders") || "[]");
+      historyDisplay.innerHTML = "";
+      if (!orders.length) {
+        historyDisplay.textContent = "No demo orders yet.";
+        return;
+      }
+      orders.forEach(order => {
+        const entry = document.createElement("p");
+        entry.textContent = `${order.reference} — ${order.items} shirt(s) — $${order.total.toFixed(2)}`;
+        historyDisplay.appendChild(entry);
+      });
+    }
+
+    document.querySelector("#add").addEventListener("click", () => {
+      const amount = Number(quantity.value);
+
+      if (!size.value) {
+        message.textContent = "Please select a shirt size.";
+        size.focus();
+        return;
+      }
+      if (!Number.isInteger(amount) || amount < 1 || amount > 10) {
+        message.textContent = "Please enter a quantity from 1 to 10.";
+        quantity.focus();
+        return;
+      }
+
+      bag.push({ size: size.value, quantity: amount });
+      message.textContent = "Your shirt has been added to your bag.";
+      updateBag();
+    });
+
+    document.querySelector("#checkout").addEventListener("click", () => {
+      if (!bag.length) {
+        message.textContent = "Please add a shirt before placing an order.";
+        return;
+      }
+
+      const items = bag.reduce((sum, item) => sum + item.quantity, 0);
+      const total = items * price;
+      const reference = "TS-" + Date.now().toString().slice(-8);
+      const orders = JSON.parse(localStorage.getItem("threadStoryOrders") || "[]");
+
+      orders.push({ reference, items, total });
+      localStorage.setItem("threadStoryOrders", JSON.stringify(orders));
+
+      message.textContent = `Demo order placed! Reference: ${reference}. Total: $${total.toFixed(2)}.`;
+      bag = [];
+      updateBag();
+      showHistory();
+    });
+
+    showHistory();
+    updateBag();
+  </script>
+</body>
+</html>

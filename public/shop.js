@@ -11,6 +11,7 @@
   const clearBag = document.querySelector("#clear-bag");
   const sizes = ["S", "M", "L", "XL"];
   const bag = [];
+  const quantityInput = document.querySelector("#quantity");
 
   const renderBag = () => {
     bagCount.textContent = String(bag.length);
